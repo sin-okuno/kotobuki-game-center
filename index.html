@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ことぶきゲームセンター</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom);
+      font-family: sans-serif;
+      color: #f4f7fb;
+      background-color: #0b1224;
+      background-image:
+        linear-gradient(rgba(120, 150, 210, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 150, 210, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    header {
+      padding: 28px 16px 8px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #f5c542;
+      font-size: clamp(26px, 6vw, 40px);
+      letter-spacing: 0.04em;
+    }
+
+    .lead {
+      margin-top: 10px;
+      color: #d5deee;
+      font-size: 15px;
+    }
+
+    #games {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      width: min(760px, calc(100% - 24px));
+      margin: 18px auto 20px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #2a3b5c;
+      border-radius: 16px;
+      background: #152238;
+    }
+
+    .thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      background: #121a2e;
+    }
+
+    .soon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      aspect-ratio: 16 / 10;
+      background: #121a2e;
+      color: #8ea0bf;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+
+    .soon svg {
+      width: 36px;
+      height: 36px;
+      fill: none;
+      stroke: #8ea0bf;
+      stroke-width: 1.8;
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .card p {
+      color: #c5d0e4;
+      font-size: 13px;
+    }
+
+    .play,
+    .wait {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      margin-top: 6px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .play {
+      background: #2f6fed;
+      color: #ffffff;
+    }
+
+    .wait {
+      background: #2a3548;
+      color: #9aabc4;
+    }
+
+    .status,
+    footer {
+      padding: 8px 16px 20px;
+      text-align: center;
+      color: #d5deee;
+      font-size: 13px;
+    }
+
+    @media (max-width: 420px) {
+      #games {
+        gap: 10px;
+      }
+
+      .card h2 {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎮 ことぶきゲームセンター</h1>
+    <p class="lead">好きなゲームを選んであそぼう！</p>
+  </header>
+  <p class="status" id="status">ゲームをよみこんでいます</p>
+  <main id="games"></main>
+  <footer>© ことぶきゲームセンター</footer>
+  <script src="games.js"></script>
+  <script>
+    const list = document.getElementById("games");
+    const status = document.getElementById("status");
+
+    function soonThumb() {
+      const box = document.createElement("div");
+      box.className = "soon";
+      box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="10" rx="3"></rect><path d="M8 12v4M6 14h4"></path><circle cx="16" cy="13" r="1"></circle><circle cx="18.5" cy="15" r="1"></circle></svg><span>COMING SOON</span>';
+      return box;
+    }
+
+    function card(game) {
+      const article = document.createElement("article");
+      article.className = "card";
+      const comingSoon = game.status === "coming-soon";
+
+      if (comingSoon) {
+        article.append(soonThumb());
+      } else {
+        const image = document.createElement("img");
+        image.className = "thumb";
+        image.src = game.thumbnail;
+        image.alt = game.name;
+        article.append(image);
+      }
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const title = document.createElement("h2");
+      title.textContent = game.name;
+
+      const description = document.createElement("p");
+      description.textContent = game.description;
+
+      body.append(title, description);
+
+      if (comingSoon) {
+        const wait = document.createElement("button");
+        wait.className = "wait";
+        wait.type = "button";
+        wait.disabled = true;
+        wait.textContent = "準備中";
+        body.append(wait);
+      } else {
+        const play = document.createElement("a");
+        play.className = "play";
+        play.href = game.path;
+        play.textContent = "▶ あそぶ";
+        body.append(play);
+      }
+
+      article.append(body);
+      return article;
+    }
+
+    function render(catalog) {
+      if (catalog.title) {
+        document.title = catalog.title;
+      }
+      status.hidden = true;
+      list.replaceChildren();
+      for (const game of catalog.games) {
+        list.append(card(game));
+      }
+    }
+
+    if (window.GAME_CATALOG) {
+      render(window.GAME_CATALOG);
+    }
+
+    fetch("games.json")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("games.json");
+        }
+        return response.json();
+      })
+      .then(render)
+      .catch(() => {
+        if (!window.GAME_CATALOG) {
+          status.textContent = "ゲーム一覧をよみこめませんでした";
+        }
+      });
+  </script>
+</body>
+</html>

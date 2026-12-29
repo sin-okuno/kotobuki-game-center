@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dodge</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #12141a;
+    }
+
+    #stage {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    #game {
+      width: 360px;
+      height: 640px;
+      display: block;
+      background: #c6e6a3;
+    }
+
+    #retry {
+      position: absolute;
+      left: 50%;
+      top: 392px;
+      transform: translateX(-50%);
+      padding: 12px 28px;
+      border: none;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font: bold 18px sans-serif;
+      cursor: pointer;
+    }
+
+    #retry[hidden] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="360" height="640"></canvas>
+    <button id="retry" type="button" hidden>もう一回</button>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

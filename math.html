@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Math Catch</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #12141a;
+    }
+
+    #stage {
+      position: relative;
+      width: min(100vw, calc(100dvh * 360 / 640));
+      height: min(100dvh, calc(100vw * 640 / 360));
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      touch-action: none;
+    }
+
+    #game {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #0b1a33;
+      touch-action: none;
+    }
+
+    #retry {
+      position: absolute;
+      left: 50%;
+      top: 61%;
+      transform: translateX(-50%);
+      padding: 12px 28px;
+      border: none;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font: bold 18px sans-serif;
+      cursor: pointer;
+    }
+
+    #retry[hidden] {
+      display: none;
+    }
+
+    #controls {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 10px;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    #controls button {
+      pointer-events: auto;
+      touch-action: none;
+      border: none;
+      border-radius: 999px;
+      background: #23401a;
+      color: #ffffff;
+      font: bold 16px sans-serif;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #controls button:active {
+      transform: scale(0.94);
+      background: #3d6b2e;
+    }
+
+    #controls button[data-action="left"],
+    #controls button[data-action="right"] {
+      width: 72px;
+      height: 52px;
+      font-size: 24px;
+    }
+
+    .pad {
+      display: grid;
+      grid-template-columns: 36px 36px 36px;
+      grid-template-rows: 30px 30px 30px;
+      gap: 3px;
+    }
+
+    .pad button {
+      width: 36px;
+      height: 30px;
+      padding: 0;
+    }
+
+    .pad button[data-action="up"] { grid-column: 2; grid-row: 1; }
+    .pad button[data-action="left"] { grid-column: 1; grid-row: 2; }
+    .pad button[data-action="right"] { grid-column: 3; grid-row: 2; }
+    .pad button[data-action="down"] { grid-column: 2; grid-row: 3; }
+
+    .actions {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    #controls #special {
+      width: 52px;
+      height: 52px;
+      margin-bottom: 26px;
+      background: #3a4660;
+    }
+
+    #controls #special.ready {
+      background: #f2c14e;
+      color: #1a2a10;
+    }
+
+    #controls #special:disabled {
+      opacity: 0.35;
+    }
+
+    #controls #swap {
+      width: 68px;
+      height: 68px;
+      background: #e4572e;
+      font-size: 22px;
+    }
+
+    #controls #swap:active {
+      background: #ff7a4d;
+    }
+  </style>
+</head>
+<body data-mode="math">
+  <div id="stage">
+    <canvas id="game" width="360" height="640"></canvas>
+    <button id="retry" type="button" hidden>もう一回</button>
+  </div>
+  <script src="rules.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
