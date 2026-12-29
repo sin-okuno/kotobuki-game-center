@@ -61,6 +61,7 @@ const effectSettings = {
   shotSeconds: 0.28,
   defeatSeconds: 1,
   soundOn: true,
+  sfxVolume: 1,
 };
 
 // 仮の数値。あとからここだけ変えられる。
@@ -576,7 +577,28 @@ function enemyAnchor() {
   return { x: 318, y: 64 };
 }
 
+function loadAudioSettings() {
+  if (!window.MathCatchBgm) {
+    return;
+  }
+  const saved = window.MathCatchBgm.getSettings();
+  effectSettings.soundOn = saved.sfxOn;
+  effectSettings.sfxVolume = saved.sfxVolume;
+}
+
+function syncBgm() {
+  if (!isMathCatch || !window.MathCatchBgm) {
+    return;
+  }
+  window.MathCatchBgm.setGameActive(!gameOver && !document.hidden, stage);
+}
+
 function unlockAudio() {
+  if (window.MathCatchBgm) {
+    audioCtx = window.MathCatchBgm.unlock() || audioCtx;
+    syncBgm();
+    return;
+  }
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) {
     return;
@@ -606,7 +628,7 @@ function playTone(frequency, duration, type, gainValue) {
   const gain = audioCtx.createGain();
   oscillator.type = type;
   oscillator.frequency.value = frequency;
-  gain.gain.value = gainValue;
+  gain.gain.value = gainValue * effectSettings.sfxVolume;
   oscillator.connect(gain);
   gain.connect(audioCtx.destination);
   oscillator.start();
@@ -848,6 +870,14 @@ function syncSoundButton() {
     return;
   }
   button.textContent = effectSettings.soundOn ? "効果音 ON" : "効果音 OFF";
+}
+
+function syncBgmButton() {
+  const button = document.getElementById("bgm");
+  if (!button || !window.MathCatchBgm) {
+    return;
+  }
+  button.textContent = window.MathCatchBgm.getSettings().bgmOn ? "BGM ON" : "BGM OFF";
 }
 
 function drawStageClear() {
@@ -1295,6 +1325,10 @@ function restartGame() {
     resetCatch();
   }
   resetFallings();
+  if (window.MathCatchBgm) {
+    window.MathCatchBgm.stop();
+  }
+  syncBgm();
   draw();
 }
 
@@ -1583,15 +1617,40 @@ window.addEventListener("pointerdown", unlockAudio, { passive: true });
 window.addEventListener("touchstart", unlockAudio, { passive: true });
 window.addEventListener("keydown", unlockAudio);
 
+loadAudioSettings();
+
 const soundButton = document.getElementById("sound");
 if (soundButton) {
   soundButton.addEventListener("click", () => {
     unlockAudio();
     effectSettings.soundOn = !effectSettings.soundOn;
+    if (window.MathCatchBgm) {
+      window.MathCatchBgm.applySettings({ sfxOn: effectSettings.soundOn });
+    }
     syncSoundButton();
   });
   syncSoundButton();
 }
+
+const bgmButton = document.getElementById("bgm");
+if (bgmButton) {
+  bgmButton.addEventListener("click", () => {
+    unlockAudio();
+    if (window.MathCatchBgm) {
+      const nextOn = !window.MathCatchBgm.getSettings().bgmOn;
+      window.MathCatchBgm.applySettings({ bgmOn: nextOn });
+      syncBgm();
+    }
+    syncBgmButton();
+  });
+  syncBgmButton();
+}
+
+window.addEventListener("pagehide", () => {
+  if (window.MathCatchBgm) {
+    window.MathCatchBgm.stop();
+  }
+});
 
 let lastTime = null;
 
@@ -1603,6 +1662,7 @@ function tick(time) {
   lastTime = time;
   update(dt);
   draw();
+  syncBgm();
   requestAnimationFrame(tick);
 }
 
@@ -1611,4 +1671,5 @@ if (isMathCatch) {
   resetCatch();
 }
 resetFallings();
+syncBgm();
 requestAnimationFrame(tick);

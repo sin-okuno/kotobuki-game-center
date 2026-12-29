@@ -26,7 +26,7 @@ node tests/math-catch.test.js
 
 1. GitHubで `kotobuki-game-center` というリポジトリを作ります。
 2. このフォルダをそのリポジトリの内容にします。親フォルダの別プロジェクトは含めません。
-3. 次のファイルを登録します。`index.html`、`games.json`、`games.js`、`assets/`、`games/`、`tests/`、`README.md`、`.gitignore`、`.nojekyll`、`.github/workflows/pages.yml`
+3. 次のファイルを登録します。`index.html`、`games.json`、`games.js`、`assets/`、`games/`、`tests/`、`README.md`、`.gitignore`、`.nojekyll`、`.github/workflows/pages.yml`。Math Catch の BGM は `games/math-catch/bgm.js` です。
 4. APIキー、パスワード、個人情報は入れません。
 
 ## GitHub Pagesの公開手順
@@ -44,8 +44,9 @@ node tests/math-catch.test.js
 1. 公開URL、または同じWi-Fi上のパソコンで起動したローカルURLを、iPhoneのSafariかAndroidのChromeで開きます。
 2. 縦画面でトップ画面を開き、Math Catch の「あそぶ」を押します。
 3. 指でお皿を左右に動かし、画面がスクロールしないことを確認します。
-4. 「効果音 ON」を押してから遊び、目標にぴったり合ったときに音が鳴ることを確認します。
-5. 「ゲームセンターへ戻る」で一覧に戻れることを確認します。
+4. 画面を一度タップしてから遊び、BGM が鳴ること、「BGM ON」で止めたり再開したりできることを確認します。
+5. 「効果音 ON」のまま目標にぴったり合わせ、攻撃音が BGM に埋もれないことを確認します。
+6. 「ゲームセンターへ戻る」で一覧に戻ると BGM が止まることを確認します。
 
 ## 新しいゲームの追加方法
 
@@ -85,7 +86,15 @@ node tests/math-catch.test.js
 
 目標の高さに黄色い線があります。目標ラインは画面上端から約40%の位置です。棒の横幅は以前の半分で、お皿の中央に立ちます。棒の高さと目標ラインは同じ縮尺です。同じ目標のあいだ、縮尺は変わりません。落下ブロックは棒の先端でキャッチし、数値が0のときはお皿でキャッチします。目標を超えても、赤いゲームオーバーラインに届くまでは続けられます。ゲームオーバーラインは画面上端から約15%の位置です。棒がそこに届くとゲームオーバーです。引き算で目標側へ戻せます。現在の数値が目標とぴったり同じときだけ敵に1ダメージを与え、数値と棒は0に戻ります。
 
-棒の見た目は `games/math-catch/game.js` の `barSettings` で変えられます。お皿の横幅は `catchSettings.plateWidth` と `catchSettings.plateScale` で決まります。目標と一致すると棒が金色に光り、光の弾が敵に当たったときに HP が減ります。敵を倒すと撃破演出のあとで次の敵が出ます。画面上の「効果音 ON」で音を切り替えられます。効果音はブラウザの音声機能で鳴らしており、音声ファイルは使っていません。
+棒の見た目は `games/math-catch/game.js` の `barSettings` で変えられます。お皿の横幅は `catchSettings.plateWidth` と `catchSettings.plateScale` で決まります。目標と一致すると棒が金色に光り、光の弾が敵に当たったときに HP が減ります。敵を倒すと撃破演出のあとで次の敵が出ます。画面上の「効果音 ON」で効果音を切り替えられます。効果音はブラウザの音声機能で鳴らしており、音声ファイルは使っていません。
+
+## Math Catch の BGM
+
+BGM は `games/math-catch/bgm.js` で、Web Audio API の OscillatorNode と GainNode からその場で作っています。外部の音楽ファイルや音楽生成サービスは使っていません。メロディー、ベース、軽いリズムの音程と長さはデータとして持っています。テンポは BPM 110、長さは約52秒です。曲の終わりまで進むと先頭へ戻り、繰り返し再生します。
+
+初期の BGM 音量は 20% です。効果音とは別の音量で、攻撃音や撃破音が聞こえるようにしています。「BGM ON」で切り替えられ、設定はブラウザの localStorage に保存します。ゲーム開始とリトライで再生し、ゲームオーバーと画面を離れたときに止めます。ステージごとの曲は `STAGE_TRACKS` に追加できます。いまは全ステージで同じ冒険風の曲を使います。
+
+最初のタップまたはキー操作で AudioContext を開始します。スマートフォンで音が出ないときは、画面を一度タップしてから「BGM ON」を確認してください。
 
 ## 素材
 
