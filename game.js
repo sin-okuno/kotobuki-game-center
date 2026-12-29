@@ -632,11 +632,15 @@ function unlockAudio() {
     audioCtx = new AudioContextClass();
   }
   const resumeResult = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
-  const buffer = audioCtx.createBuffer(1, 1, 22050);
-  const source = audioCtx.createBufferSource();
-  source.buffer = buffer;
-  source.connect(audioCtx.destination);
-  source.start(0);
+  try {
+    const buffer = audioCtx.createBuffer(1, 1, 22050);
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioCtx.destination);
+    source.start(0);
+  } catch (error) {
+    // 停止中でもゲーム開始は続ける。
+  }
   return Promise.resolve(resumeResult).then(() => audioCtx).catch(() => audioCtx);
 }
 
@@ -644,11 +648,17 @@ function beginGame() {
   if (gameState !== "READY") {
     return;
   }
-  const audioReady = unlockAudio();
+  let audioReady = Promise.resolve(null);
+  try {
+    audioReady = unlockAudio();
+  } catch (error) {
+    audioReady = Promise.resolve(null);
+  }
   hideStartOverlay();
   gameState = "PLAYING";
   gameOver = false;
   resetFallings();
+  syncBgm();
   Promise.resolve(audioReady).catch(() => {}).then(() => {
     syncBgm();
   });
@@ -1677,9 +1687,13 @@ window.addEventListener("keydown", unlockAudioIfPlaying);
 
 const startButton = document.getElementById("start");
 if (startButton) {
-  startButton.addEventListener("click", () => {
+  const onStartPress = (event) => {
+    event.preventDefault();
     beginGame();
-  });
+  };
+  startButton.addEventListener("pointerup", onStartPress);
+  startButton.addEventListener("touchend", onStartPress, { passive: false });
+  startButton.addEventListener("click", onStartPress);
 }
 
 loadAudioSettings();

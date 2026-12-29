@@ -233,23 +233,36 @@
     return true;
   }
 
-  function unlock() {
-    if (!ensureContext()) {
-      return Promise.resolve(null);
+  function playSilentBuffer() {
+    try {
+      const buffer = audioCtx.createBuffer(1, 1, 22050);
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioCtx.destination);
+      source.start(0);
+    } catch (error) {
+      // iPhone では停止中の AudioContext で start() が失敗することがある。
     }
-    setPlaybackSession();
-    const buffer = audioCtx.createBuffer(1, 1, 22050);
-    const source = audioCtx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(audioCtx.destination);
-    source.start(0);
-    const resumeResult = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
-    return Promise.resolve(resumeResult).then(function () {
-      startWhenRunning();
-      return audioCtx;
-    }).catch(function () {
-      return audioCtx;
-    });
+  }
+
+  function unlock() {
+    try {
+      if (!ensureContext()) {
+        return Promise.resolve(null);
+      }
+      setPlaybackSession();
+      const resumeResult = audioCtx.state === "running" ? Promise.resolve() : audioCtx.resume();
+      playSilentBuffer();
+      return Promise.resolve(resumeResult).then(function () {
+        playSilentBuffer();
+        startWhenRunning();
+        return audioCtx;
+      }).catch(function () {
+        return audioCtx;
+      });
+    } catch (error) {
+      return Promise.resolve(audioCtx);
+    }
   }
 
   function isRunning() {
