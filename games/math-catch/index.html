@@ -44,6 +44,11 @@
       font: bold 14px sans-serif;
       text-decoration: none;
       touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    .back-short {
+      display: none;
     }
 
     #sound,
@@ -54,10 +59,34 @@
 
     .topbar {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: center;
       gap: 8px;
       align-items: center;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    @media (max-width: 480px) {
+      .back-full {
+        display: none;
+      }
+
+      .back-short {
+        display: inline;
+      }
+
+      .back,
+      #sound,
+      #bgm {
+        min-height: 44px;
+        padding: 8px 8px;
+        font-size: 13px;
+      }
+
+      .topbar {
+        gap: 6px;
+      }
     }
 
     #stage {
@@ -91,6 +120,27 @@
     }
 
     #retry[hidden] {
+      display: none;
+    }
+
+    #start {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      min-height: 48px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 999px;
+      background: #ffe08a;
+      color: #3a2a00;
+      font: bold 18px sans-serif;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    #start[hidden] {
       display: none;
     }
 
@@ -184,12 +234,16 @@
 </head>
 <body data-mode="math">
   <div class="topbar">
-    <a class="back" href="../../index.html">ゲームセンターへ戻る</a>
+    <a class="back" href="../../index.html">
+      <span class="back-full">ゲームセンターへ戻る</span>
+      <span class="back-short">← 戻る</span>
+    </a>
     <button id="sound" type="button">効果音 ON</button>
     <button id="bgm" type="button">BGM ON</button>
   </div>
   <div id="stage">
     <canvas id="game" width="360" height="640"></canvas>
+    <button id="start" type="button">タップしてはじめる</button>
     <button id="retry" type="button" hidden>もう一回</button>
   </div>
   <script src="rules.js"></script>

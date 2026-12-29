@@ -196,6 +196,16 @@
     return getSettings();
   }
 
+  function setPlaybackSession() {
+    try {
+      if (root.navigator && root.navigator.audioSession) {
+        root.navigator.audioSession.type = "playback";
+      }
+    } catch (error) {
+      // 対応していないブラウザでは無視する。
+    }
+  }
+
   function ensureContext() {
     const AudioContextClass = root.AudioContext || root.webkitAudioContext;
     if (!AudioContextClass) {
@@ -207,28 +217,43 @@
       masterGain.connect(audioCtx.destination);
       applyMasterGain();
     }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
     return audioCtx;
   }
 
-  function unlock() {
-    if (!ensureContext()) {
-      return null;
+  function startWhenRunning() {
+    if (!audioCtx || audioCtx.state !== "running") {
+      return false;
     }
-    const buffer = audioCtx.createBuffer(1, 1, 22050);
-    const source = audioCtx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(audioCtx.destination);
-    source.start(0);
     if (playing && nextStepTime < audioCtx.currentTime) {
       nextStepTime = audioCtx.currentTime + 0.02;
     }
     if (gameActive && settings.bgmOn) {
       play();
     }
-    return audioCtx;
+    return true;
+  }
+
+  function unlock() {
+    if (!ensureContext()) {
+      return Promise.resolve(null);
+    }
+    setPlaybackSession();
+    const buffer = audioCtx.createBuffer(1, 1, 22050);
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioCtx.destination);
+    source.start(0);
+    const resumeResult = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
+    return Promise.resolve(resumeResult).then(function () {
+      startWhenRunning();
+      return audioCtx;
+    }).catch(function () {
+      return audioCtx;
+    });
+  }
+
+  function isRunning() {
+    return Boolean(audioCtx && audioCtx.state === "running");
   }
 
   function getContext() {
@@ -369,8 +394,7 @@
   }
 
   function play(stage) {
-    ensureContext();
-    if (!audioCtx || !settings.bgmOn || !gameActive) {
+    if (!audioCtx || audioCtx.state !== "running" || !settings.bgmOn || !gameActive) {
       return false;
     }
     currentTrack = trackForStage(stage || 1);
@@ -396,7 +420,9 @@
       stop();
       return;
     }
-    play(stage);
+    if (audioCtx && audioCtx.state === "running") {
+      play(stage);
+    }
   }
 
   function isPlaying() {
@@ -421,7 +447,7 @@
     root.document.addEventListener("visibilitychange", function () {
       if (root.document.hidden) {
         stop();
-      } else if (gameActive && settings.bgmOn) {
+      } else if (gameActive && settings.bgmOn && audioCtx && audioCtx.state === "running") {
         play();
       }
     });
@@ -436,6 +462,7 @@
     stop,
     setGameActive,
     isPlaying,
+    isRunning,
     getSettings,
     applySettings,
     inspectTrack,

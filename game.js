@@ -117,6 +117,7 @@ const player = {
 const fallings = [];
 
 let gameOver = false;
+let gameState = "READY";
 let elapsed = 0;
 let score = 0;
 let stage = 1;
@@ -490,7 +491,11 @@ function draw() {
   }
   drawStageClear();
   syncSpecialButton();
-  retryButton.hidden = !gameOver;
+  retryButton.hidden = gameState !== "GAME_OVER";
+  const startButton = document.getElementById("start");
+  if (startButton) {
+    startButton.hidden = gameState !== "READY";
+  }
 }
 
 function randomInt(min, max) {
@@ -551,7 +556,7 @@ function defeatEnemy() {
     stageAllClear = true;
     stageClearText = "全ステージクリア";
     stageClearLife = 999;
-    gameOver = true;
+    enterGameOver();
     return;
   }
   advanceTarget();
@@ -586,42 +591,71 @@ function loadAudioSettings() {
   effectSettings.sfxVolume = saved.sfxVolume;
 }
 
+function isPlaying() {
+  return gameState === "PLAYING";
+}
+
+function enterGameOver() {
+  gameOver = true;
+  gameState = "GAME_OVER";
+}
+
 function syncBgm() {
   if (!isMathCatch || !window.MathCatchBgm) {
     return;
   }
-  window.MathCatchBgm.setGameActive(!gameOver && !document.hidden, stage);
+  window.MathCatchBgm.setGameActive(isPlaying() && !document.hidden, stage);
+}
+
+function hideStartOverlay() {
+  const startButton = document.getElementById("start");
+  if (startButton) {
+    startButton.hidden = true;
+  }
 }
 
 function unlockAudio() {
   if (window.MathCatchBgm) {
-    audioCtx = window.MathCatchBgm.unlock() || audioCtx;
-    syncBgm();
-    return;
+    return Promise.resolve(window.MathCatchBgm.unlock()).then((ctx) => {
+      audioCtx = ctx || audioCtx;
+      if (isPlaying()) {
+        syncBgm();
+      }
+      return audioCtx;
+    }).catch(() => audioCtx);
   }
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) {
-    return;
+    return Promise.resolve(null);
   }
   if (!audioCtx) {
     audioCtx = new AudioContextClass();
   }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
+  const resumeResult = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
   const buffer = audioCtx.createBuffer(1, 1, 22050);
   const source = audioCtx.createBufferSource();
   source.buffer = buffer;
   source.connect(audioCtx.destination);
   source.start(0);
+  return Promise.resolve(resumeResult).then(() => audioCtx).catch(() => audioCtx);
 }
 
-function playTone(frequency, duration, type, gainValue) {
-  if (!effectSettings.soundOn) {
+function beginGame() {
+  if (gameState !== "READY") {
     return;
   }
-  unlockAudio();
-  if (!audioCtx) {
+  const audioReady = unlockAudio();
+  hideStartOverlay();
+  gameState = "PLAYING";
+  gameOver = false;
+  resetFallings();
+  Promise.resolve(audioReady).catch(() => {}).then(() => {
+    syncBgm();
+  });
+}
+
+function playToneNow(frequency, duration, type, gainValue) {
+  if (!audioCtx || audioCtx.state !== "running") {
     return;
   }
   const oscillator = audioCtx.createOscillator();
@@ -634,6 +668,19 @@ function playTone(frequency, duration, type, gainValue) {
   oscillator.start();
   gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
   oscillator.stop(audioCtx.currentTime + duration);
+}
+
+function playTone(frequency, duration, type, gainValue) {
+  if (!effectSettings.soundOn || !isPlaying()) {
+    return;
+  }
+  if (audioCtx && audioCtx.state === "running") {
+    playToneNow(frequency, duration, type, gainValue);
+    return;
+  }
+  unlockAudio().then(() => {
+    playToneNow(frequency, duration, type, gainValue);
+  });
 }
 
 function spawnSparks(x, y, count, color) {
@@ -1034,7 +1081,7 @@ function checkBarGameOver() {
     return;
   }
   if (reachesGameOver(plateY() - catchTotal * unitPx(), gameOverLineY())) {
-    gameOver = true;
+    enterGameOver();
   }
 }
 
@@ -1173,7 +1220,7 @@ function landOnPlate(item) {
   plate.stack.push(item.value);
   resolveClears(plate);
   if (stackCrossesLine()) {
-    gameOver = true;
+    enterGameOver();
   }
 }
 
@@ -1283,7 +1330,7 @@ function updateDodge(dt) {
     item.y += speed * dt;
   }
   if (fallings.some((item) => aabbOverlap(player, item))) {
-    gameOver = true;
+    enterGameOver();
     return;
   }
   for (const item of fallings) {
@@ -1295,7 +1342,7 @@ function updateDodge(dt) {
 }
 
 function update(dt) {
-  if (gameOver) {
+  if (!isPlaying()) {
     return;
   }
   elapsed += dt;
@@ -1316,6 +1363,7 @@ function aabbOverlap(a, b) {
 
 function restartGame() {
   gameOver = false;
+  gameState = "PLAYING";
   elapsed = 0;
   score = 0;
   player.x = (GAME_WIDTH - player.width) / 2;
@@ -1611,11 +1659,28 @@ window.addEventListener("keyup", (event) => {
   }
 });
 
-retryButton.addEventListener("click", restartGame);
+retryButton.addEventListener("click", () => {
+  unlockAudio();
+  restartGame();
+});
 
-window.addEventListener("pointerdown", unlockAudio, { passive: true });
-window.addEventListener("touchstart", unlockAudio, { passive: true });
-window.addEventListener("keydown", unlockAudio);
+function unlockAudioIfPlaying() {
+  if (isPlaying()) {
+    unlockAudio();
+  }
+}
+
+window.addEventListener("pointerdown", unlockAudioIfPlaying, { passive: true });
+window.addEventListener("touchstart", unlockAudioIfPlaying, { passive: true });
+window.addEventListener("touchend", unlockAudioIfPlaying, { passive: true });
+window.addEventListener("keydown", unlockAudioIfPlaying);
+
+const startButton = document.getElementById("start");
+if (startButton) {
+  startButton.addEventListener("click", () => {
+    beginGame();
+  });
+}
 
 loadAudioSettings();
 
@@ -1670,6 +1735,9 @@ if (isMathCatch) {
   applyEnemyHp();
   resetCatch();
 }
-resetFallings();
+if (!isMathCatch) {
+  gameState = "PLAYING";
+  resetFallings();
+}
 syncBgm();
 requestAnimationFrame(tick);
